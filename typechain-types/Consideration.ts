@@ -14,28 +14,28 @@ import {
   Signer,
   utils,
 } from "ethers";
-import { FunctionFragment, Result } from "@ethersproject/abi";
+import { FunctionFragment, Result, EventFragment } from "@ethersproject/abi";
 import { Listener, Provider } from "@ethersproject/providers";
 import { TypedEventFilter, TypedEvent, TypedListener, OnEvent } from "./common";
 
 export type AssetStruct = {
   assetType: BigNumberish;
   token: string;
-  identifier: BigNumberish;
+  identifierOrCriteria: BigNumberish;
   amount: BigNumberish;
 };
 
 export type AssetStructOutput = [number, string, BigNumber, BigNumber] & {
   assetType: number;
   token: string;
-  identifier: BigNumber;
+  identifierOrCriteria: BigNumber;
   amount: BigNumber;
 };
 
 export type ReceivedAssetStruct = {
   assetType: BigNumberish;
   token: string;
-  identifier: BigNumberish;
+  identifierOrCriteria: BigNumberish;
   amount: BigNumberish;
   account: string;
 };
@@ -49,40 +49,74 @@ export type ReceivedAssetStructOutput = [
 ] & {
   assetType: number;
   token: string;
-  identifier: BigNumber;
+  identifierOrCriteria: BigNumber;
   amount: BigNumber;
   account: string;
 };
 
-export type OrderParametersStruct = {
-  offer: AssetStruct[];
-  consideration: ReceivedAssetStruct[];
+export type OrderComponentsStruct = {
+  offerer: string;
+  facilitator: string;
+  orderType: BigNumberish;
   startTime: BigNumberish;
   endTime: BigNumberish;
-  offerer: string;
   salt: BigNumberish;
-  facilitator: string;
+  offer: AssetStruct[];
+  consideration: ReceivedAssetStruct[];
   nonce: BigNumberish;
 };
 
-export type OrderParametersStructOutput = [
+export type OrderComponentsStructOutput = [
+  string,
+  string,
+  number,
+  BigNumber,
+  BigNumber,
+  BigNumber,
   AssetStructOutput[],
   ReceivedAssetStructOutput[],
-  BigNumber,
-  BigNumber,
-  string,
-  BigNumber,
-  string,
   BigNumber
 ] & {
-  offer: AssetStructOutput[];
-  consideration: ReceivedAssetStructOutput[];
+  offerer: string;
+  facilitator: string;
+  orderType: number;
   startTime: BigNumber;
   endTime: BigNumber;
-  offerer: string;
   salt: BigNumber;
-  facilitator: string;
+  offer: AssetStructOutput[];
+  consideration: ReceivedAssetStructOutput[];
   nonce: BigNumber;
+};
+
+export type OrderParametersStruct = {
+  offerer: string;
+  facilitator: string;
+  orderType: BigNumberish;
+  startTime: BigNumberish;
+  endTime: BigNumberish;
+  salt: BigNumberish;
+  offer: AssetStruct[];
+  consideration: ReceivedAssetStruct[];
+};
+
+export type OrderParametersStructOutput = [
+  string,
+  string,
+  number,
+  BigNumber,
+  BigNumber,
+  BigNumber,
+  AssetStructOutput[],
+  ReceivedAssetStructOutput[]
+] & {
+  offerer: string;
+  facilitator: string;
+  orderType: number;
+  startTime: BigNumber;
+  endTime: BigNumber;
+  salt: BigNumber;
+  offer: AssetStructOutput[];
+  consideration: ReceivedAssetStructOutput[];
 };
 
 export type OrderStruct = {
@@ -93,6 +127,25 @@ export type OrderStruct = {
 export type OrderStructOutput = [OrderParametersStructOutput, string] & {
   parameters: OrderParametersStructOutput;
   signature: string;
+};
+
+export type CriteriaResolverStruct = {
+  side: BigNumberish;
+  index: BigNumberish;
+  identifier: BigNumberish;
+  criteriaProof: BytesLike[];
+};
+
+export type CriteriaResolverStructOutput = [
+  number,
+  BigNumber,
+  BigNumber,
+  string[]
+] & {
+  side: number;
+  index: BigNumber;
+  identifier: BigNumber;
+  criteriaProof: string[];
 };
 
 export type AdvancedAssetStruct = {
@@ -186,21 +239,14 @@ export type AdvancedOrderStructOutput = [
 export type AdvancedFulfillmentComponentStruct = {
   orderIndex: BigNumberish;
   assetIndex: BigNumberish;
-  maximumFulfillmentAmount: BigNumberish;
   criteriaProof: BytesLike[];
 };
 
 export type AdvancedFulfillmentComponentStructOutput = [
   BigNumber,
   BigNumber,
-  BigNumber,
   string[]
-] & {
-  orderIndex: BigNumber;
-  assetIndex: BigNumber;
-  maximumFulfillmentAmount: BigNumber;
-  criteriaProof: string[];
-};
+] & { orderIndex: BigNumber; assetIndex: BigNumber; criteriaProof: string[] };
 
 export type AdvancedFulfillmentStruct = {
   identifier: BigNumberish;
@@ -216,6 +262,13 @@ export type AdvancedFulfillmentStructOutput = [
   identifier: BigNumber;
   offerComponents: AdvancedFulfillmentComponentStructOutput[];
   considerationComponents: AdvancedFulfillmentComponentStructOutput[];
+};
+
+export type ExecutionStruct = { asset: ReceivedAssetStruct; offerer: string };
+
+export type ExecutionStructOutput = [ReceivedAssetStructOutput, string] & {
+  asset: ReceivedAssetStructOutput;
+  offerer: string;
 };
 
 export type FulfillmentComponentStruct = {
@@ -241,25 +294,22 @@ export type FulfillmentStructOutput = [
   considerationComponents: FulfillmentComponentStructOutput[];
 };
 
-export type ExecutionStruct = { asset: ReceivedAssetStruct; offerer: string };
-
-export type ExecutionStructOutput = [ReceivedAssetStructOutput, string] & {
-  asset: ReceivedAssetStructOutput;
-  offerer: string;
-};
-
 export interface ConsiderationInterface extends utils.Interface {
   contractName: "Consideration";
   functions: {
     "DOMAIN_SEPARATOR()": FunctionFragment;
-    "cancel((((uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[],uint256,uint256,address,uint256,address,uint256),bytes)[])": FunctionFragment;
-    "facilitatorNonces(address,address)": FunctionFragment;
-    "fulfillOrder((((uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[],uint256,uint256,address,uint256,address,uint256),bytes))": FunctionFragment;
-    "hash(((uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[],uint256,uint256,address,uint256,address,uint256))": FunctionFragment;
-    "matchAdvancedOrders((((uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint256,uint256,address,uint256,address,uint256),bytes)[],(uint256,(uint256,uint256,uint256,bytes32[])[],(uint256,uint256,uint256,bytes32[])[])[])": FunctionFragment;
-    "matchOrders((((uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[],uint256,uint256,address,uint256,address,uint256),bytes)[],((uint256,uint256)[],(uint256,uint256)[])[])": FunctionFragment;
+    "cancel((address,address,uint8,uint256,uint256,uint256,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[],uint256)[])": FunctionFragment;
+    "facilitatorNonce(address,address)": FunctionFragment;
+    "fulfillOrder(((address,address,uint8,uint256,uint256,uint256,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[]),bytes))": FunctionFragment;
+    "fulfillOrderWithCriteria(((address,address,uint8,uint256,uint256,uint256,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[]),bytes),(uint8,uint256,uint256,bytes32[])[])": FunctionFragment;
+    "fulfillPartialOrder(((address,address,uint8,uint256,uint256,uint256,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[]),bytes),uint256)": FunctionFragment;
+    "getOrderHash((address,address,uint8,uint256,uint256,uint256,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[],uint256))": FunctionFragment;
+    "incrementFacilitatorNonce(address,address)": FunctionFragment;
+    "matchAdvancedOrders((((uint8,address,uint256,uint256,uint256)[],(uint8,address,uint256,uint256,uint256,address)[],uint256,uint256,address,uint256,address,uint256),bytes)[],(uint256,(uint256,uint256,bytes32[])[],(uint256,uint256,bytes32[])[])[])": FunctionFragment;
+    "matchOrders(((address,address,uint8,uint256,uint256,uint256,(uint8,address,uint256,uint256)[],(uint8,address,uint256,uint256,address)[]),bytes)[],((uint256,uint256)[],(uint256,uint256)[])[])": FunctionFragment;
     "name()": FunctionFragment;
-    "orderUsed(bytes32)": FunctionFragment;
+    "orderUsedOrCancelled(bytes32)": FunctionFragment;
+    "version()": FunctionFragment;
   };
 
   encodeFunctionData(
@@ -268,10 +318,10 @@ export interface ConsiderationInterface extends utils.Interface {
   ): string;
   encodeFunctionData(
     functionFragment: "cancel",
-    values: [OrderStruct[]]
+    values: [OrderComponentsStruct[]]
   ): string;
   encodeFunctionData(
-    functionFragment: "facilitatorNonces",
+    functionFragment: "facilitatorNonce",
     values: [string, string]
   ): string;
   encodeFunctionData(
@@ -279,8 +329,20 @@ export interface ConsiderationInterface extends utils.Interface {
     values: [OrderStruct]
   ): string;
   encodeFunctionData(
-    functionFragment: "hash",
-    values: [OrderParametersStruct]
+    functionFragment: "fulfillOrderWithCriteria",
+    values: [OrderStruct, CriteriaResolverStruct[]]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "fulfillPartialOrder",
+    values: [OrderStruct, BigNumberish]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "getOrderHash",
+    values: [OrderComponentsStruct]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "incrementFacilitatorNonce",
+    values: [string, string]
   ): string;
   encodeFunctionData(
     functionFragment: "matchAdvancedOrders",
@@ -292,9 +354,10 @@ export interface ConsiderationInterface extends utils.Interface {
   ): string;
   encodeFunctionData(functionFragment: "name", values?: undefined): string;
   encodeFunctionData(
-    functionFragment: "orderUsed",
+    functionFragment: "orderUsedOrCancelled",
     values: [BytesLike]
   ): string;
+  encodeFunctionData(functionFragment: "version", values?: undefined): string;
 
   decodeFunctionResult(
     functionFragment: "DOMAIN_SEPARATOR",
@@ -302,14 +365,29 @@ export interface ConsiderationInterface extends utils.Interface {
   ): Result;
   decodeFunctionResult(functionFragment: "cancel", data: BytesLike): Result;
   decodeFunctionResult(
-    functionFragment: "facilitatorNonces",
+    functionFragment: "facilitatorNonce",
     data: BytesLike
   ): Result;
   decodeFunctionResult(
     functionFragment: "fulfillOrder",
     data: BytesLike
   ): Result;
-  decodeFunctionResult(functionFragment: "hash", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "fulfillOrderWithCriteria",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "fulfillPartialOrder",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "getOrderHash",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "incrementFacilitatorNonce",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "matchAdvancedOrders",
     data: BytesLike
@@ -319,10 +397,46 @@ export interface ConsiderationInterface extends utils.Interface {
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "name", data: BytesLike): Result;
-  decodeFunctionResult(functionFragment: "orderUsed", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "orderUsedOrCancelled",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(functionFragment: "version", data: BytesLike): Result;
 
-  events: {};
+  events: {
+    "FacilitatorNonceIncremented(address,address,uint256)": EventFragment;
+    "OrderCancelled(bytes32,address,address)": EventFragment;
+    "OrderFulfilled(bytes32,address,address)": EventFragment;
+  };
+
+  getEvent(
+    nameOrSignatureOrTopic: "FacilitatorNonceIncremented"
+  ): EventFragment;
+  getEvent(nameOrSignatureOrTopic: "OrderCancelled"): EventFragment;
+  getEvent(nameOrSignatureOrTopic: "OrderFulfilled"): EventFragment;
 }
+
+export type FacilitatorNonceIncrementedEvent = TypedEvent<
+  [string, string, BigNumber],
+  { offerer: string; facilitator: string; nonce: BigNumber }
+>;
+
+export type FacilitatorNonceIncrementedEventFilter =
+  TypedEventFilter<FacilitatorNonceIncrementedEvent>;
+
+export type OrderCancelledEvent = TypedEvent<
+  [string, string, string],
+  { orderHash: string; offerer: string; facilitator: string }
+>;
+
+export type OrderCancelledEventFilter = TypedEventFilter<OrderCancelledEvent>;
+
+export type OrderFulfilledEvent = TypedEvent<
+  [string, string, string],
+  { orderHash: string; offerer: string; facilitator: string }
+>;
+
+export type OrderFulfilledEventFilter = TypedEventFilter<OrderFulfilledEvent>;
 
 export interface Consideration extends BaseContract {
   contractName: "Consideration";
@@ -355,13 +469,13 @@ export interface Consideration extends BaseContract {
     DOMAIN_SEPARATOR(overrides?: CallOverrides): Promise<[string]>;
 
     cancel(
-      orders: OrderStruct[],
+      orders: OrderComponentsStruct[],
       overrides?: Overrides & { from?: string | Promise<string> }
     ): Promise<ContractTransaction>;
 
-    facilitatorNonces(
-      arg0: string,
-      arg1: string,
+    facilitatorNonce(
+      offerer: string,
+      facilitator: string,
       overrides?: CallOverrides
     ): Promise<[BigNumber]>;
 
@@ -370,10 +484,28 @@ export interface Consideration extends BaseContract {
       overrides?: PayableOverrides & { from?: string | Promise<string> }
     ): Promise<ContractTransaction>;
 
-    hash(
-      orderParameters: OrderParametersStruct,
+    fulfillOrderWithCriteria(
+      order: OrderStruct,
+      criteriaResolvers: CriteriaResolverStruct[],
+      overrides?: PayableOverrides & { from?: string | Promise<string> }
+    ): Promise<ContractTransaction>;
+
+    fulfillPartialOrder(
+      order: OrderStruct,
+      amountToFill: BigNumberish,
+      overrides?: PayableOverrides & { from?: string | Promise<string> }
+    ): Promise<ContractTransaction>;
+
+    getOrderHash(
+      order: OrderComponentsStruct,
       overrides?: CallOverrides
     ): Promise<[string]>;
+
+    incrementFacilitatorNonce(
+      offerer: string,
+      facilitator: string,
+      overrides?: Overrides & { from?: string | Promise<string> }
+    ): Promise<ContractTransaction>;
 
     matchAdvancedOrders(
       orders: AdvancedOrderStruct[],
@@ -389,19 +521,24 @@ export interface Consideration extends BaseContract {
 
     name(overrides?: CallOverrides): Promise<[string]>;
 
-    orderUsed(arg0: BytesLike, overrides?: CallOverrides): Promise<[BigNumber]>;
+    orderUsedOrCancelled(
+      orderHash: BytesLike,
+      overrides?: CallOverrides
+    ): Promise<[BigNumber]>;
+
+    version(overrides?: CallOverrides): Promise<[string]>;
   };
 
   DOMAIN_SEPARATOR(overrides?: CallOverrides): Promise<string>;
 
   cancel(
-    orders: OrderStruct[],
+    orders: OrderComponentsStruct[],
     overrides?: Overrides & { from?: string | Promise<string> }
   ): Promise<ContractTransaction>;
 
-  facilitatorNonces(
-    arg0: string,
-    arg1: string,
+  facilitatorNonce(
+    offerer: string,
+    facilitator: string,
     overrides?: CallOverrides
   ): Promise<BigNumber>;
 
@@ -410,10 +547,28 @@ export interface Consideration extends BaseContract {
     overrides?: PayableOverrides & { from?: string | Promise<string> }
   ): Promise<ContractTransaction>;
 
-  hash(
-    orderParameters: OrderParametersStruct,
+  fulfillOrderWithCriteria(
+    order: OrderStruct,
+    criteriaResolvers: CriteriaResolverStruct[],
+    overrides?: PayableOverrides & { from?: string | Promise<string> }
+  ): Promise<ContractTransaction>;
+
+  fulfillPartialOrder(
+    order: OrderStruct,
+    amountToFill: BigNumberish,
+    overrides?: PayableOverrides & { from?: string | Promise<string> }
+  ): Promise<ContractTransaction>;
+
+  getOrderHash(
+    order: OrderComponentsStruct,
     overrides?: CallOverrides
   ): Promise<string>;
+
+  incrementFacilitatorNonce(
+    offerer: string,
+    facilitator: string,
+    overrides?: Overrides & { from?: string | Promise<string> }
+  ): Promise<ContractTransaction>;
 
   matchAdvancedOrders(
     orders: AdvancedOrderStruct[],
@@ -429,16 +584,24 @@ export interface Consideration extends BaseContract {
 
   name(overrides?: CallOverrides): Promise<string>;
 
-  orderUsed(arg0: BytesLike, overrides?: CallOverrides): Promise<BigNumber>;
+  orderUsedOrCancelled(
+    orderHash: BytesLike,
+    overrides?: CallOverrides
+  ): Promise<BigNumber>;
+
+  version(overrides?: CallOverrides): Promise<string>;
 
   callStatic: {
     DOMAIN_SEPARATOR(overrides?: CallOverrides): Promise<string>;
 
-    cancel(orders: OrderStruct[], overrides?: CallOverrides): Promise<boolean>;
+    cancel(
+      orders: OrderComponentsStruct[],
+      overrides?: CallOverrides
+    ): Promise<boolean>;
 
-    facilitatorNonces(
-      arg0: string,
-      arg1: string,
+    facilitatorNonce(
+      offerer: string,
+      facilitator: string,
       overrides?: CallOverrides
     ): Promise<BigNumber>;
 
@@ -447,16 +610,34 @@ export interface Consideration extends BaseContract {
       overrides?: CallOverrides
     ): Promise<boolean>;
 
-    hash(
-      orderParameters: OrderParametersStruct,
+    fulfillOrderWithCriteria(
+      order: OrderStruct,
+      criteriaResolvers: CriteriaResolverStruct[],
+      overrides?: CallOverrides
+    ): Promise<boolean>;
+
+    fulfillPartialOrder(
+      order: OrderStruct,
+      amountToFill: BigNumberish,
+      overrides?: CallOverrides
+    ): Promise<boolean>;
+
+    getOrderHash(
+      order: OrderComponentsStruct,
       overrides?: CallOverrides
     ): Promise<string>;
+
+    incrementFacilitatorNonce(
+      offerer: string,
+      facilitator: string,
+      overrides?: CallOverrides
+    ): Promise<BigNumber>;
 
     matchAdvancedOrders(
       orders: AdvancedOrderStruct[],
       fulfillments: AdvancedFulfillmentStruct[],
       overrides?: CallOverrides
-    ): Promise<boolean>;
+    ): Promise<ExecutionStructOutput[]>;
 
     matchOrders(
       orders: OrderStruct[],
@@ -466,22 +647,60 @@ export interface Consideration extends BaseContract {
 
     name(overrides?: CallOverrides): Promise<string>;
 
-    orderUsed(arg0: BytesLike, overrides?: CallOverrides): Promise<BigNumber>;
+    orderUsedOrCancelled(
+      orderHash: BytesLike,
+      overrides?: CallOverrides
+    ): Promise<BigNumber>;
+
+    version(overrides?: CallOverrides): Promise<string>;
   };
 
-  filters: {};
+  filters: {
+    "FacilitatorNonceIncremented(address,address,uint256)"(
+      offerer?: string | null,
+      facilitator?: null,
+      nonce?: null
+    ): FacilitatorNonceIncrementedEventFilter;
+    FacilitatorNonceIncremented(
+      offerer?: string | null,
+      facilitator?: null,
+      nonce?: null
+    ): FacilitatorNonceIncrementedEventFilter;
+
+    "OrderCancelled(bytes32,address,address)"(
+      orderHash?: null,
+      offerer?: string | null,
+      facilitator?: null
+    ): OrderCancelledEventFilter;
+    OrderCancelled(
+      orderHash?: null,
+      offerer?: string | null,
+      facilitator?: null
+    ): OrderCancelledEventFilter;
+
+    "OrderFulfilled(bytes32,address,address)"(
+      orderHash?: null,
+      offerer?: string | null,
+      facilitator?: null
+    ): OrderFulfilledEventFilter;
+    OrderFulfilled(
+      orderHash?: null,
+      offerer?: string | null,
+      facilitator?: null
+    ): OrderFulfilledEventFilter;
+  };
 
   estimateGas: {
     DOMAIN_SEPARATOR(overrides?: CallOverrides): Promise<BigNumber>;
 
     cancel(
-      orders: OrderStruct[],
+      orders: OrderComponentsStruct[],
       overrides?: Overrides & { from?: string | Promise<string> }
     ): Promise<BigNumber>;
 
-    facilitatorNonces(
-      arg0: string,
-      arg1: string,
+    facilitatorNonce(
+      offerer: string,
+      facilitator: string,
       overrides?: CallOverrides
     ): Promise<BigNumber>;
 
@@ -490,9 +709,27 @@ export interface Consideration extends BaseContract {
       overrides?: PayableOverrides & { from?: string | Promise<string> }
     ): Promise<BigNumber>;
 
-    hash(
-      orderParameters: OrderParametersStruct,
+    fulfillOrderWithCriteria(
+      order: OrderStruct,
+      criteriaResolvers: CriteriaResolverStruct[],
+      overrides?: PayableOverrides & { from?: string | Promise<string> }
+    ): Promise<BigNumber>;
+
+    fulfillPartialOrder(
+      order: OrderStruct,
+      amountToFill: BigNumberish,
+      overrides?: PayableOverrides & { from?: string | Promise<string> }
+    ): Promise<BigNumber>;
+
+    getOrderHash(
+      order: OrderComponentsStruct,
       overrides?: CallOverrides
+    ): Promise<BigNumber>;
+
+    incrementFacilitatorNonce(
+      offerer: string,
+      facilitator: string,
+      overrides?: Overrides & { from?: string | Promise<string> }
     ): Promise<BigNumber>;
 
     matchAdvancedOrders(
@@ -509,20 +746,25 @@ export interface Consideration extends BaseContract {
 
     name(overrides?: CallOverrides): Promise<BigNumber>;
 
-    orderUsed(arg0: BytesLike, overrides?: CallOverrides): Promise<BigNumber>;
+    orderUsedOrCancelled(
+      orderHash: BytesLike,
+      overrides?: CallOverrides
+    ): Promise<BigNumber>;
+
+    version(overrides?: CallOverrides): Promise<BigNumber>;
   };
 
   populateTransaction: {
     DOMAIN_SEPARATOR(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
     cancel(
-      orders: OrderStruct[],
+      orders: OrderComponentsStruct[],
       overrides?: Overrides & { from?: string | Promise<string> }
     ): Promise<PopulatedTransaction>;
 
-    facilitatorNonces(
-      arg0: string,
-      arg1: string,
+    facilitatorNonce(
+      offerer: string,
+      facilitator: string,
       overrides?: CallOverrides
     ): Promise<PopulatedTransaction>;
 
@@ -531,9 +773,27 @@ export interface Consideration extends BaseContract {
       overrides?: PayableOverrides & { from?: string | Promise<string> }
     ): Promise<PopulatedTransaction>;
 
-    hash(
-      orderParameters: OrderParametersStruct,
+    fulfillOrderWithCriteria(
+      order: OrderStruct,
+      criteriaResolvers: CriteriaResolverStruct[],
+      overrides?: PayableOverrides & { from?: string | Promise<string> }
+    ): Promise<PopulatedTransaction>;
+
+    fulfillPartialOrder(
+      order: OrderStruct,
+      amountToFill: BigNumberish,
+      overrides?: PayableOverrides & { from?: string | Promise<string> }
+    ): Promise<PopulatedTransaction>;
+
+    getOrderHash(
+      order: OrderComponentsStruct,
       overrides?: CallOverrides
+    ): Promise<PopulatedTransaction>;
+
+    incrementFacilitatorNonce(
+      offerer: string,
+      facilitator: string,
+      overrides?: Overrides & { from?: string | Promise<string> }
     ): Promise<PopulatedTransaction>;
 
     matchAdvancedOrders(
@@ -550,9 +810,11 @@ export interface Consideration extends BaseContract {
 
     name(overrides?: CallOverrides): Promise<PopulatedTransaction>;
 
-    orderUsed(
-      arg0: BytesLike,
+    orderUsedOrCancelled(
+      orderHash: BytesLike,
       overrides?: CallOverrides
     ): Promise<PopulatedTransaction>;
+
+    version(overrides?: CallOverrides): Promise<PopulatedTransaction>;
   };
 }
